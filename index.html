@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rich Nepali Speech Recognition</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --card: #ffffff;
+      --soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary2: #1d4ed8;
+      --success: #15803d;
+      --danger: #dc2626;
+      --warn: #b45309;
+      --border: #d8dee9;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.08);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, .14), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(22, 163, 74, .08), transparent 30%),
+        linear-gradient(135deg, #f8fafc, #eef4ff 48%, #f8fafc);
+    }
+
+    .page {
+      width: min(1280px, calc(100% - 28px));
+      margin: auto;
+      padding: 26px 0 40px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.45rem);
+      line-height: 1.05;
+      letter-spacing: -.055em;
+    }
+
+    .subtitle {
+      max-width: 820px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .badge.green { background: #dcfce7; color: #166534; }
+    .badge.orange { background: #fffbeb; color: #92400e; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) minmax(350px, .58fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255,255,255,.94);
+      border: 1px solid rgba(216,222,233,.95);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      backdrop-filter: blur(10px);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1.14rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 420px;
+      resize: vertical;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: #fbfdff;
+      color: var(--text);
+      outline: none;
+      font-size: 1.07rem;
+      line-height: 1.8;
+    }
+
+    textarea:focus, select:focus, input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, .12);
+    }
+
+    button, select, input[type="number"] {
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: .94rem;
+      font-weight: 780;
+      background: white;
+      color: var(--text);
+    }
+
+    button { cursor: pointer; user-select: none; }
+    button:disabled { opacity: .52; cursor: not-allowed; }
+
+    .primary { background: var(--primary); color: white; border-color: var(--primary); }
+    .primary:hover { background: var(--primary2); }
+    .success { background: #dcfce7; color: var(--success); border-color: #bbf7d0; }
+    .danger { background: #fee2e2; color: var(--danger); border-color: #fecaca; }
+    .warning { background: #fffbeb; color: var(--warn); border-color: #fde68a; }
+    .soft { background: #f1f5f9; color: #0f172a; }
+
+    .toolbar, .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .toolbar { margin-top: 12px; }
+
+    .status {
+      margin-top: 12px;
+      min-height: 50px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: .94rem;
+    }
+
+    .status.live { background: #ecfdf5; border-color: #bbf7d0; color: #166534; }
+    .status.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .status.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+    .interim {
+      min-height: 76px;
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 16px;
+      border: 1px dashed #93c5fd;
+      background: #eff6ff;
+      color: #1e3a8a;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .stat {
+      padding: 12px 9px;
+      border-radius: 16px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .stat strong { display: block; font-size: 1.14rem; }
+    .stat span { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; }
+
+    .meter {
+      height: 12px;
+      margin-top: 12px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: hidden;
+    }
+
+    .meter span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width .12s ease;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      padding: 12px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: .86rem;
+      font-weight: 850;
+    }
+
+    .field select, .field input[type="number"] { width: 100%; }
+
+    .switchline {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      margin: 8px 0;
+      color: #334155;
+      font-weight: 730;
+      line-height: 1.45;
+    }
+
+    .switchline input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+    .log {
+      max-height: 250px;
+      overflow: auto;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: #fbfdff;
+      font-size: .91rem;
+      line-height: 1.55;
+      color: #334155;
+    }
+
+    .log-item {
+      padding: 8px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .log-item:last-child { border-bottom: 0; }
+
+    .mini {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.56;
+      font-size: .92rem;
+    }
+
+    .shortcuts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    kbd {
+      background: #e2e8f0;
+      border-bottom: 2px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 2px 6px;
+      font-size: .8rem;
+    }
+
+    .pulse {
+      display: inline-flex;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #94a3b8;
+      margin-right: 6px;
+    }
+
+    .pulse.on {
+      background: #16a34a;
+      box-shadow: 0 0 0 6px rgba(22,163,74,.14);
+      animation: pulse 1.15s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 1; }
+      70% { transform: scale(1.22); opacity: .62; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      textarea { min-height: 330px; }
+    }
+
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      .shortcuts { grid-template-columns: 1fr; }
+      button, select, input[type="number"] { width: 100%; }
+      .toolbar button { flex: 1 1 135px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1>Rich Nepali Speech Recognition</h1>
+        <p class="subtitle">नेपाली dictation का लागि robust speech-to-text webpage: extended recording, auto recovery, periodic safe restart, duplicate filtering, confidence monitoring, noise/error minimization, session autosave, export, and recovery log सहित।</p>
+      </div>
+      <div class="badge-row">
+        <div class="badge"><span class="pulse" id="liveDot"></span>Primary: नेपाली</div>
+        <div class="badge green" id="sessionBadge">Session: idle</div>
+      </div>
+    </header>
+
+    <section class="layout">
+      <article class="card">
+        <h2>🎙️ Extended Nepali Dictation</h2>
+        <textarea id="output" spellcheck="false" placeholder="Start गरेपछि final transcript यहाँ सुरक्षित हुँदै जान्छ..."></textarea>
+
+        <div class="toolbar">
+          <button class="primary" id="startBtn">▶ Start Extended Recording</button>
+          <button class="warning" id="pauseBtn" disabled>⏸ Pause</button>
+          <button class="soft" id="resumeBtn" disabled>⏵ Resume</button>
+          <button class="danger" id="stopBtn" disabled>⏹ Stop</button>
+          <button class="soft" id="undoBtn">↶ Undo Last</button>
+          <button class="soft" id="copyBtn">Copy</button>
+          <button class="success" id="downloadBtn">Download .txt</button>
+          <button class="danger" id="clearBtn">Clear</button>
+        </div>
+
+        <h2 style="margin-top:16px">Live Interim Recognition</h2>
+        <div class="interim" id="interimBox">यहाँ live interim words देखिन्छ।</div>
+        <div class="meter"><span id="qualityMeter"></span></div>
+
+        <div class="stats">
+          <div class="stat"><strong id="wordCount">0</strong><span>words</span></div>
+          <div class="stat"><strong id="charCount">0</strong><span>characters</span></div>
+          <div class="stat"><strong id="segmentCount">0</strong><span>segments</span></div>
+          <div class="stat"><strong id="confidenceAvg">—</strong><span>confidence</span></div>
+          <div class="stat"><strong id="durationText">00:00</strong><span>duration</span></div>
+        </div>
+
+        <div class="status" id="statusBox">तयार छ। Microphone permission दिएपछि शान्त वातावरणमा स्पष्ट नेपालीमा बोल्नुहोस्।</div>
+      </article>
+
+      <aside class="card">
+        <h2>Recognition Engine Settings</h2>
+        <div class="controls-grid">
+          <div class="field">
+            <label for="langSelect"><span>Language</span><span>नेपाली primary</span></label>
+            <select id="langSelect">
+              <option value="ne-NP" selected>Nepali — ne-NP</option>
+              <option value="hi-IN">Hindi fallback — hi-IN</option>
+              <option value="en-IN">English India — en-IN</option>
+              <option value="en-US">English US — en-US</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="maxAlternatives"><span>Alternatives</span><span>speed vs accuracy</span></label>
+            <input id="maxAlternatives" type="number" min="1" max="5" value="2" />
+            <p class="mini">२ राम्रो default हो। १ छिटो, ३–५ केही अवस्थामा accuracy comparison का लागि उपयोगी तर ढिलो हुन सक्छ।</p>
+          </div>
+
+          <div class="field">
+            <label for="restartInterval"><span>Safe restart interval</span><span>seconds</span></label>
+            <input id="restartInterval" type="number" min="20" max="240" value="55" />
+            <p class="mini">Browser STT लामो समयपछि आफैं रोकिन सक्छ। Safe restart ले transcript नहराई engine refresh गर्छ।</p>
+          </div>
+
+          <div class="field">
+            <label for="silenceTimeout"><span>Silence recovery</span><span>seconds</span></label>
+            <input id="silenceTimeout" type="number" min="8" max="90" value="22" />
+            <p class="mini">लामो silence वा no-speech आएमा engine स्वतः recover हुन्छ।</p>
+          </div>
+
+          <div class="field">
+            <label><span>Error Minimizing Options</span><span>recommended ON</span></label>
+            <div class="switchline"><input id="continuousMode" type="checkbox" checked /> Continuous dictation</div>
+            <div class="switchline"><input id="interimMode" type="checkbox" checked /> Interim recognition</div>
+            <div class="switchline"><input id="autoRestart" type="checkbox" checked /> Auto-restart after engine stop</div>
+            <div class="switchline"><input id="safeRestart" type="checkbox" checked /> Periodic safe restart</div>
+            <div class="switchline"><input id="dedupeMode" type="checkbox" checked /> Duplicate segment filter</div>
+            <div class="switchline"><input id="smartCleanup" type="checkbox" checked /> Smart Nepali cleanup</div>
+            <div class="switchline"><input id="timestampMode" type="checkbox" /> Timestamp per segment</div>
+            <div class="switchline"><input id="autosaveMode" type="checkbox" checked /> Autosave transcript</div>
+          </div>
+
+          <div class="row">
+            <button class="success" id="saveSettingsBtn">Save</button>
+            <button class="soft" id="loadSettingsBtn">Load</button>
+            <button class="danger" id="resetSettingsBtn">Reset</button>
+          </div>
+        </div>
+
+        <div class="status" id="supportBox">Browser support जाँच हुँदैछ...</div>
+
+        <h2 style="margin-top:16px">Recovery / Error Log</h2>
+        <div class="log" id="logBox"></div>
+
+        <h2 style="margin-top:16px">Shortcuts</h2>
+        <div class="shortcuts mini">
+          <div><kbd>Ctrl</kbd> + <kbd>Enter</kbd> Start/Resume</div>
+          <div><kbd>Esc</kbd> Stop</div>
+          <div><kbd>Ctrl</kbd> + <kbd>S</kbd> Download</div>
+          <div><kbd>Ctrl</kbd> + <kbd>Z</kbd> Undo Last</div>
+        </div>
+
+        <p class="mini">महत्त्वपूर्ण: Browser Speech Recognition API पूर्ण offline engine होइन। लामो recording का लागि यो page ले periodic restart/recovery गर्छ, तर Chrome/Edge र stable internet/microphone ले धेरै फरक पार्छ।</p>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const $ = id => document.getElementById(id);
+    const output = $("output");
+    const interimBox = $("interimBox");
+    const statusBox = $("statusBox");
+    const supportBox = $("supportBox");
+    const logBox = $("logBox");
+    const liveDot = $("liveDot");
+    const sessionBadge = $("sessionBadge");
+    const qualityMeter = $("qualityMeter");
+
+    const startBtn = $("startBtn");
+    const pauseBtn = $("pauseBtn");
+    const resumeBtn = $("resumeBtn");
+    const stopBtn = $("stopBtn");
+    const undoBtn = $("undoBtn");
+    const copyBtn = $("copyBtn");
+    const downloadBtn = $("downloadBtn");
+    const clearBtn = $("clearBtn");
+
+    const langSelect = $("langSelect");
+    const maxAlternatives = $("maxAlternatives");
+    const restartInterval = $("restartInterval");
+    const silenceTimeout = $("silenceTimeout");
+    const continuousMode = $("continuousMode");
+    const interimMode = $("interimMode");
+    const autoRestart = $("autoRestart");
+    const safeRestart = $("safeRestart");
+    const dedupeMode = $("dedupeMode");
+    const smartCleanup = $("smartCleanup");
+    const timestampMode = $("timestampMode");
+    const autosaveMode = $("autosaveMode");
+
+    const TEXT_KEY = "rich_nepali_stt_transcript_v1";
+    const SETTINGS_KEY = "rich_nepali_stt_settings_v1";
+
+    let recognition = null;
+    let isListening = false;
+    let isPaused = false;
+    let manualStop = false;
+    let intentionalRestart = false;
+    let finalText = "";
+    let lastSegment = "";
+    let segmentStack = [];
+    let segmentCount = 0;
+    let confidenceTotal = 0;
+    let confidenceItems = 0;
+    let startedAt = null;
+    let elapsedBeforePause = 0;
+    let safeRestartTimer = null;
+    let silenceTimer = null;
+    let durationTimer = null;
+    let autosaveTimer = null;
+
+    function setStatus(el, msg, type = "normal") {
+      el.textContent = msg;
+      el.className = "status";
+      if (type === "live") el.classList.add("live");
+      if (type === "warn") el.classList.add("warn");
+      if (type === "error") el.classList.add("error");
+    }
+
+    function setSession(text, kind = "green") {
+      sessionBadge.textContent = "Session: " + text;
+      sessionBadge.className = "badge " + (kind === "orange" ? "orange" : kind === "green" ? "green" : "");
+    }
+
+    function log(msg) {
+      const div = document.createElement("div");
+      div.className = "log-item";
+      div.textContent = new Date().toLocaleTimeString() + " — " + msg;
+      logBox.prepend(div);
+      while (logBox.children.length > 60) logBox.removeChild(logBox.lastChild);
+    }
+
+    function normalizeSpaces(text) {
+      return text.replace(/\s+/g, " ").trim();
+    }
+
+    function smartNepaliCleanup(text) {
+      let t = normalizeSpaces(text);
+      if (!smartCleanup.checked) return t;
+
+      const replacements = [
+        [" अल्पविराम ", ", "],
+        [" पूर्णविराम ", "। "],
+        [" प्रश्न चिन्ह ", "? "],
+        [" प्रश्नचिन्ह ", "? "],
+        [" नयाँ लाइन ", "\n"],
+        [" नया लाइन ", "\n"],
+        [" new line ", "\n"],
+        [" comma ", ", "],
+        [" full stop ", "। "],
+        [" question mark ", "? "]
+      ];
+      for (const [from, to] of replacements) t = t.split(from).join(to);
+
+      t = t.replace(/\s+([,।?!:;])/g, "$1");
+      t = t.replace(/([।?!])\s*/g, "$1 ");
+      t = t.replace(/[।]{2,}/g, "।");
+      t = t.replace(/[,]{2,}/g, ",");
+      t = t.trim();
+
+      if (t && !/[।?!.,]$/.test(t)) t += "।";
+      return t;
+    }
+
+    function similarity(a, b) {
+      a = normalizeSpaces(a).toLowerCase();
+      b = normalizeSpaces(b).toLowerCase();
+      if (!a || !b) return 0;
+      if (a === b) return 1;
+      const aw = new Set(a.split(" "));
+      const bw = new Set(b.split(" "));
+      let inter = 0;
+      aw.forEach(w => { if (bw.has(w)) inter += 1; });
+      return inter / Math.max(aw.size, bw.size);
+    }
+
+    function stamp() {
+      return "[" + new Date().toLocaleTimeString() + "] ";
+    }
+
+    function appendSegment(segment, confidence) {
+      const cleaned = smartNepaliCleanup(segment);
+      if (!cleaned) return;
+
+      if (dedupeMode.checked && similarity(cleaned, lastSegment) > 0.86) {
+        log("Duplicate-like segment skipped");
+        return;
+      }
+
+      const finalSegment = (timestampMode.checked ? stamp() : "") + cleaned;
+      segmentStack.push(finalSegment);
+      lastSegment = cleaned;
+      finalText = (output.value.trim() ? output.value.trim() + "\n" : "") + finalSegment + "\n";
+      output.value = finalText;
+      output.scrollTop = output.scrollHeight;
+      segmentCount += 1;
+
+      if (typeof confidence === "number" && confidence > 0) {
+        confidenceTotal += confidence;
+        confidenceItems += 1;
+      }
+      updateStats();
+      scheduleAutosave();
+    }
+
+    function updateStats() {
+      const text = output.value;
+      const words = text.trim() ? text.trim().split(/\s+/).filter(Boolean).length : 0;
+      $("wordCount").textContent = words.toLocaleString();
+      $("charCount").textContent = text.length.toLocaleString();
+      $("segmentCount").textContent = segmentCount.toLocaleString();
+      const avg = confidenceItems ? confidenceTotal / confidenceItems : 0;
+      $("confidenceAvg").textContent = confidenceItems ? Math.round(avg * 100) + "%" : "—";
+      qualityMeter.style.width = confidenceItems ? Math.max(8, Math.round(avg * 100)) + "%" : "0%";
+    }
+
+    function updateDuration() {
+      let ms = elapsedBeforePause;
+      if (isListening && startedAt) ms += Date.now() - startedAt;
+      const totalSec = Math.floor(ms / 1000);
+      const hh = Math.floor(totalSec / 3600);
+      const mm = Math.floor((totalSec % 3600) / 60);
+      const ss = totalSec % 60;
+      $("durationText").textContent = hh > 0
+        ? `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`
+        : `${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`;
+    }
+
+    function scheduleAutosave() {
+      if (!autosaveMode.checked) return;
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => localStorage.setItem(TEXT_KEY, output.value), 180);
+    }
+
+    function resetSilenceTimer() {
+      clearTimeout(silenceTimer);
+      if (!isListening) return;
+      const seconds = Math.max(8, Math.min(90, Number(silenceTimeout.value) || 22));
+      silenceTimer = setTimeout(() => {
+        if (!isListening || isPaused) return;
+        log("Silence timeout: engine refresh triggered");
+        softRestart("लामो silence पछि engine refresh हुँदैछ...");
+      }, seconds * 1000);
+    }
+
+    function setupSafeRestartTimer() {
+      clearTimeout(safeRestartTimer);
+      if (!safeRestart.checked || !isListening) return;
+      const seconds = Math.max(20, Math.min(240, Number(restartInterval.value) || 55));
+      safeRestartTimer = setTimeout(() => {
+        if (!isListening || isPaused) return;
+        log("Periodic safe restart triggered");
+        softRestart("लामो recording का लागि safe restart हुँदैछ...");
+      }, seconds * 1000);
+    }
+
+    function buildRecognition() {
+      if (!SpeechRecognition) return null;
+      const rec = new SpeechRecognition();
+      rec.lang = langSelect.value || "ne-NP";
+      rec.continuous = continuousMode.checked;
+      rec.interimResults = interimMode.checked;
+      rec.maxAlternatives = Math.max(1, Math.min(5, Number(maxAlternatives.value) || 2));
+
+      rec.onstart = () => {
+        isListening = true;
+        liveDot.classList.add("on");
+        startBtn.disabled = true;
+        pauseBtn.disabled = false;
+        resumeBtn.disabled = true;
+        stopBtn.disabled = false;
+        setSession("recording", "green");
+        setStatus(statusBox, "सुनिरहेको छ। स्पष्ट, मध्यम गतिमा नेपाली बोल्नुहोस्।", "live");
+        log("Recognition started");
+        resetSilenceTimer();
+        setupSafeRestartTimer();
+      };
+
+      rec.onspeechstart = () => {
+        resetSilenceTimer();
+        setStatus(statusBox, "आवाज detect भयो।", "live");
+      };
+
+      rec.onspeechend = () => {
+        resetSilenceTimer();
+        log("Speech pause detected");
+      };
+
+      rec.onaudioend = () => {
+        log("Audio stream ended");
+      };
+
+      rec.onresult = event => {
+        resetSilenceTimer();
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          let best = result[0];
+
+          if (result.length > 1) {
+            for (let j = 1; j < result.length; j++) {
+              if ((result[j].confidence || 0) > (best.confidence || 0)) best = result[j];
+            }
+          }
+
+          if (result.isFinal) {
+            appendSegment(best.transcript || "", best.confidence);
+            interimBox.textContent = "Final segment थपियो। बोलिरहनुहोस्...";
+          } else {
+            interim += best.transcript || "";
+          }
+        }
+        if (interim.trim()) interimBox.textContent = interim.trim();
+      };
+
+      rec.onerror = event => {
+        const e = event.error || "unknown";
+        let msg = "Recognition error: " + e;
+        let type = "error";
+
+        if (e === "no-speech") {
+          msg = "आवाज detect भएन। Background noise घटाएर वा mic नजिक बोल्नुहोस्।";
+          type = "warn";
+        } else if (e === "audio-capture") {
+          msg = "Microphone भेटिएन वा capture गर्न सकिएन। Device/mic जाँच गर्नुहोस्।";
+        } else if (e === "not-allowed") {
+          msg = "Microphone permission दिइएको छैन। Browser setting बाट अनुमति दिनुहोस्।";
+          manualStop = true;
+        } else if (e === "network") {
+          msg = "Network/recognition service समस्या। Auto recovery प्रयास हुँदैछ।";
+          type = "warn";
+        } else if (e === "aborted") {
+          msg = "Recognition aborted; recovery अवस्था जाँच हुँदैछ।";
+          type = "warn";
+        }
+
+        setStatus(statusBox, msg, type);
+        log(msg);
+      };
+
+      rec.onend = () => {
+        clearTimeout(silenceTimer);
+        clearTimeout(safeRestartTimer);
+        isListening = false;
+        liveDot.classList.remove("on");
+        startBtn.disabled = false;
+        pauseBtn.disabled = true;
+        stopBtn.disabled = true;
+        interimBox.textContent = "Recognition engine रोकिएको छ।";
+        log("Recognition ended");
+
+        if (intentionalRestart) {
+          intentionalRestart = false;
+          setTimeout(() => startEngine(false), 220);
+          return;
+        }
+
+        if (!manualStop && !isPaused && autoRestart.checked) {
+          setSession("recovering", "orange");
+          setStatus(statusBox, "Engine रोकियो; auto-recovery गर्दैछ...", "warn");
+          setTimeout(() => startEngine(false), 450);
+        } else if (isPaused) {
+          setSession("paused", "orange");
+          resumeBtn.disabled = false;
+          setStatus(statusBox, "Pause भयो। Resume गर्दा यही transcript मा थपिन्छ।", "warn");
+        } else {
+          setSession("stopped", "orange");
+          setStatus(statusBox, "Recording रोकियो।", "normal");
+        }
+      };
+
+      return rec;
+    }
+
+    function startEngine(resetManual = true) {
+      if (!SpeechRecognition) {
+        setStatus(statusBox, "यो browser मा Speech Recognition support छैन। Chrome वा Edge प्रयोग गर्नुहोस्।", "error");
+        return;
+      }
+      if (isListening) return;
+      if (resetManual) manualStop = false;
+      isPaused = false;
+      finalText = output.value;
+      recognition = buildRecognition();
+      try {
+        recognition.start();
+        if (!startedAt) startedAt = Date.now();
+        clearInterval(durationTimer);
+        durationTimer = setInterval(updateDuration, 500);
+      } catch (err) {
+        log("Start failed: " + err.message);
+        setStatus(statusBox, "Recognition सुरु हुन सकेन। १ सेकेन्डपछि फेरि प्रयास गर्नुहोस्।", "error");
+        setTimeout(() => {
+          if (!manualStop && !isListening) startEngine(false);
+        }, 1000);
+      }
+    }
+
+    function softRestart(message) {
+      if (!recognition || !isListening) return;
+      intentionalRestart = true;
+      setStatus(statusBox, message, "warn");
+      try { recognition.stop(); } catch (e) { startEngine(false); }
+    }
+
+    function pauseEngine() {
+      if (!isListening) return;
+      isPaused = true;
+      manualStop = false;
+      clearTimeout(safeRestartTimer);
+      clearTimeout(silenceTimer);
+      if (startedAt) {
+        elapsedBeforePause += Date.now() - startedAt;
+        startedAt = null;
+      }
+      try { recognition && recognition.stop(); } catch (e) {}
+      resumeBtn.disabled = false;
+    }
+
+    function stopEngine() {
+      manualStop = true;
+      isPaused = false;
+      intentionalRestart = false;
+      clearTimeout(safeRestartTimer);
+      clearTimeout(silenceTimer);
+      clearInterval(durationTimer);
+      if (startedAt) {
+        elapsedBeforePause += Date.now() - startedAt;
+        startedAt = null;
+      }
+      try { recognition && recognition.stop(); } catch (e) {}
+      isListening = false;
+      liveDot.classList.remove("on");
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      resumeBtn.disabled = true;
+      stopBtn.disabled = true;
+      setSession("stopped", "orange");
+      updateStats();
+      updateDuration();
+      scheduleAutosave();
+    }
+
+    function undoLast() {
+      if (!segmentStack.length) return;
+      segmentStack.pop();
+      segmentCount = Math.max(0, segmentCount - 1);
+      output.value = segmentStack.join("\n") + (segmentStack.length ? "\n" : "");
+      finalText = output.value;
+      lastSegment = segmentStack.length ? segmentStack[segmentStack.length - 1] : "";
+      updateStats();
+      scheduleAutosave();
+      setStatus(statusBox, "अन्तिम segment हटाइयो।", "warn");
+    }
+
+    function saveSettings() {
+      const data = {
+        lang: langSelect.value,
+        alternatives: maxAlternatives.value,
+        restartInterval: restartInterval.value,
+        silenceTimeout: silenceTimeout.value,
+        continuous: continuousMode.checked,
+        interim: interimMode.checked,
+        autoRestart: autoRestart.checked,
+        safeRestart: safeRestart.checked,
+        dedupe: dedupeMode.checked,
+        cleanup: smartCleanup.checked,
+        timestamp: timestampMode.checked,
+        autosave: autosaveMode.checked
+      };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
+    }
+
+    function loadSettings() {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return;
+      try {
+        const d = JSON.parse(raw);
+        langSelect.value = d.lang || "ne-NP";
+        maxAlternatives.value = d.alternatives || "2";
+        restartInterval.value = d.restartInterval || "55";
+        silenceTimeout.value = d.silenceTimeout || "22";
+        continuousMode.checked = d.continuous ?? true;
+        interimMode.checked = d.interim ?? true;
+        autoRestart.checked = d.autoRestart ?? true;
+        safeRestart.checked = d.safeRestart ?? true;
+        dedupeMode.checked = d.dedupe ?? true;
+        smartCleanup.checked = d.cleanup ?? true;
+        timestampMode.checked = d.timestamp ?? false;
+        autosaveMode.checked = d.autosave ?? true;
+      } catch (e) {}
+    }
+
+    function resetSettings() {
+      langSelect.value = "ne-NP";
+      maxAlternatives.value = "2";
+      restartInterval.value = "55";
+      silenceTimeout.value = "22";
+      continuousMode.checked = true;
+      interimMode.checked = true;
+      autoRestart.checked = true;
+      safeRestart.checked = true;
+      dedupeMode.checked = true;
+      smartCleanup.checked = true;
+      timestampMode.checked = false;
+      autosaveMode.checked = true;
+      saveSettings();
+      setStatus(statusBox, "Recommended settings reset भयो।", "live");
+    }
+
+    startBtn.addEventListener("click", () => startEngine(true));
+    pauseBtn.addEventListener("click", pauseEngine);
+    resumeBtn.addEventListener("click", () => startEngine(false));
+    stopBtn.addEventListener("click", stopEngine);
+    undoBtn.addEventListener("click", undoLast);
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(output.value);
+        setStatus(statusBox, "Transcript copy भयो।", "live");
+      } catch (e) {
+        setStatus(statusBox, "Copy गर्न सकिएन।", "error");
+      }
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      const blob = new Blob([output.value], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "rich-nepali-speech-transcript.txt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setStatus(statusBox, "Transcript download भयो।", "live");
+    });
+
+    clearBtn.addEventListener("click", () => {
+      stopEngine();
+      output.value = "";
+      finalText = "";
+      lastSegment = "";
+      segmentStack = [];
+      segmentCount = 0;
+      confidenceTotal = 0;
+      confidenceItems = 0;
+      elapsedBeforePause = 0;
+      startedAt = null;
+      interimBox.textContent = "यहाँ live interim words देखिन्छ।";
+      localStorage.removeItem(TEXT_KEY);
+      updateStats();
+      updateDuration();
+      setStatus(statusBox, "Transcript खाली गरियो।");
+    });
+
+    output.addEventListener("input", () => {
+      finalText = output.value;
+      segmentStack = output.value.split("\n").map(s => s.trim()).filter(Boolean);
+      segmentCount = segmentStack.length;
+      lastSegment = segmentStack.length ? segmentStack[segmentStack.length - 1] : "";
+      updateStats();
+      scheduleAutosave();
+    });
+
+    [langSelect, maxAlternatives, restartInterval, silenceTimeout, continuousMode, interimMode, autoRestart, safeRestart, dedupeMode, smartCleanup, timestampMode, autosaveMode].forEach(el => {
+      el.addEventListener("change", saveSettings);
+      el.addEventListener("input", saveSettings);
+    });
+
+    $("saveSettingsBtn").addEventListener("click", () => {
+      saveSettings();
+      setStatus(statusBox, "Settings save भयो।", "live");
+    });
+    $("loadSettingsBtn").addEventListener("click", () => {
+      loadSettings();
+      setStatus(statusBox, "Settings load भयो।", "live");
+    });
+    $("resetSettingsBtn").addEventListener("click", resetSettings);
+
+    document.addEventListener("keydown", e => {
+      if (e.ctrlKey && e.key === "Enter") {
+        e.preventDefault();
+        startEngine(!isPaused);
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        stopEngine();
+      }
+      if (e.ctrlKey && (e.key === "s" || e.key === "S")) {
+        e.preventDefault();
+        downloadBtn.click();
+      }
+      if (e.ctrlKey && (e.key === "z" || e.key === "Z")) {
+        e.preventDefault();
+        undoLast();
+      }
+    });
+
+    if (!SpeechRecognition) {
+      startBtn.disabled = true;
+      setStatus(supportBox, "यो browser मा Speech Recognition support छैन। Chrome वा Edge प्रयोग गर्नुहोस्।", "error");
+      setStatus(statusBox, "Speech recognition unavailable।", "error");
+      setSession("unsupported", "orange");
+    } else {
+      setStatus(supportBox, "Speech Recognition supported छ। Rich Nepali mode तयार छ।", "live");
+      setSession("idle", "green");
+    }
+
+    loadSettings();
+    output.value = localStorage.getItem(TEXT_KEY) || "";
+    segmentStack = output.value.split("\n").map(s => s.trim()).filter(Boolean);
+    segmentCount = segmentStack.length;
+    lastSegment = segmentStack.length ? segmentStack[segmentStack.length - 1] : "";
+    updateStats();
+    updateDuration();
+  </script>
+</body>
+</html>
